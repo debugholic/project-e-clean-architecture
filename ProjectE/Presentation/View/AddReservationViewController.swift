@@ -112,6 +112,15 @@ final class AddReservationViewController: UIViewController {
       }
       .store(in: &cancellables)
 
+    // 오는 편은 가는 편보다 앞선 날짜를 고를 수 없게 한다.
+    returnDatePicker.minimumDate = outboundDatePicker.date
+    outboundDatePicker.eventPublisher(for: .valueChanged)
+      .sink { [weak self] _ in
+        guard let self else { return }
+        returnDatePicker.minimumDate = outboundDatePicker.date
+      }
+      .store(in: &cancellables)
+
     for field in [outboundField, returnField] {
       field.eventPublisher(for: .editingChanged)
         .sink { [weak self] _ in self?.updateSubmitEnabled() }

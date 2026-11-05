@@ -10,10 +10,14 @@ nonisolated struct AeroDataBoxFlightEndpoint: Requestable {
     return "flights/number/\(encoded)/\(Self.dateString(from: date))"
   }
 
-  static func dateString(from date: Date) -> String {
+  private static let dayFormatter: DateFormatter = {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.dateFormat = "yyyy-MM-dd"
-    return formatter.string(from: date)
+    return formatter
+  }()
+
+  static func dateString(from date: Date) -> String {
+    dayFormatter.string(from: date)
   }
 }

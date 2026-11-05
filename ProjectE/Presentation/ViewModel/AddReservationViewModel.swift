@@ -59,8 +59,12 @@ extension AddReservationViewModel: AddReservationViewModelInput {
         )
         state = .idle
         actions?.didFinish()
-      } catch is CancellationError {
       } catch {
+        // 화면 이탈로 취소된 경우는 무시한다.
+        // URLSession 은 취소 시 CancellationError 가 아닌 URLError(.cancelled)를 던진다.
+        if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+          return
+        }
         let message = (error as? LocalizedError)?.errorDescription ?? "조회에 실패했어요. 다시 시도해 주세요."
         state = .failed(message)
       }

@@ -4,6 +4,7 @@ import Foundation
 protocol TripCalendarViewModelInput: ViewModelInput {
   func goToPreviousMonth()
   func goToNextMonth()
+  func refreshToday()
 }
 
 protocol TripCalendarViewModelOutput: ViewModelOutput {
@@ -14,6 +15,7 @@ protocol TripCalendarViewModelOutput: ViewModelOutput {
   var yearTitle: AnyPublisher<String, Never> { get }
   var summaryText: String { get }
   var flightText: String { get }
+  var weekdays: [(weekday: Int, symbol: String)] { get }
   func rangeState(for day: CalendarDay) -> CalendarDayCell.RangeState
 }
 
@@ -29,15 +31,20 @@ final class TripCalendarViewModel: ViewModel, TripCalendarViewModelOutput {
 
   private let calendar: Calendar
 
+  private static let monthFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US")
+    formatter.dateFormat = "MMMM"
+    return formatter
+  }()
+
   init(
     calendar: Calendar = .current,
     trip: Trip
   ) {
     self.trip = trip
-    var cal = calendar
-    cal.locale = Locale(identifier: "en_US")
-    self.calendar = cal
-    self.currentMonth = cal.startOfMonth(for: trip.startDate)
+    self.calendar = calendar
+    self.currentMonth = calendar.startOfMonth(for: trip.startDate)
     rebuildDays()
   }
 
@@ -46,19 +53,29 @@ final class TripCalendarViewModel: ViewModel, TripCalendarViewModelOutput {
 
   var monthTitle: AnyPublisher<String, Never> {
     $currentMonth
-      .map { month in
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US")
-        formatter.dateFormat = "MMMM"
-        return formatter.string(from: month)
-      }
+      .map { Self.monthFormatter.string(from: $0) }
       .eraseToAnyPublisher()
+  }
+
+  /// 달력의 시작 요일부터 정렬된 요일 목록. `weekday`는 1(일) ~ 7(토).
+  var weekdays: [(weekday: Int, symbol: String)] {
+    let symbols = Self.monthFormatter.shortWeekdaySymbols ?? []
+    guard symbols.count == 7 else { return [] }
+    return (0..<7).map { offset in
+      let weekday = (calendar.firstWeekday - 1 + offset) % 7 + 1
+      return (weekday, symbols[weekday - 1])
+    }
   }
 
   var yearTitle: AnyPublisher<String, Never> {
     $currentMonth
       .map { [calendar] month in "\(calendar.component(.year, from: month))" }
       .eraseToAnyPublisher()
+  }
+
+  /// 날짜가 바뀌었을 때(자정 경과 등) '오늘' 표시를 다시 계산한다.
+  func refreshToday() {
+    rebuildDays()
   }
 
   func rangeState(for day: CalendarDay) -> CalendarDayCell.RangeState {
@@ -81,7 +98,7 @@ final class TripCalendarViewModel: ViewModel, TripCalendarViewModelOutput {
     }
 
     let firstWeekday = calendar.component(.weekday, from: startOfMonth)
-    let leadingEmpty = firstWeekday - calendar.firstWeekday
+    let leadingEmpty = (firstWeekday - calendar.firstWeekday + 7) % 7
 
     var result: [CalendarDay] = []
     let today = calendar.startOfDay(for: Date())

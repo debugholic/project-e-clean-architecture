@@ -60,10 +60,17 @@ nonisolated struct AeroDataBoxReservationRepositoryImpl: ReservationRepository {
   private func parse(
     _ data: Data
   ) throws -> FlightLeg {
-    let flights = try JSONDecoder().decode(
-      [FlightDTO].self,
-      from: data
-    )
+    // 조회 결과가 없으면 AeroDataBox는 본문 없이 204를 돌려준다.
+    guard !data.isEmpty else { throw ReservationError.notFound }
+    let flights: [FlightDTO]
+    do {
+      flights = try JSONDecoder().decode(
+        [FlightDTO].self,
+        from: data
+      )
+    } catch {
+      throw ReservationError.requestFailed
+    }
     guard let leg = flights.compactMap(
       {
         $0.toDomain()

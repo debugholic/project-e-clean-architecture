@@ -1,3 +1,5 @@
+import Foundation
+
 struct CreateTripUseCaseImpl: CreateTripUseCase {
   private let reservationRepository: ReservationRepository
   private let tripRepository: TripRepository
@@ -11,6 +13,11 @@ struct CreateTripUseCaseImpl: CreateTripUseCase {
   }
 
   func execute(request: CreateTripRequest) async throws {
+    if let returnDate = request.returnDate,
+       Calendar.current.compare(returnDate, to: request.outboundDate, toGranularity: .day) == .orderedAscending {
+      throw ReservationError.invalidDateRange
+    }
+
     let outbound = try await reservationRepository.fetchFlight(
       date: request.outboundDate,
       flightNumber: request.outboundNumber

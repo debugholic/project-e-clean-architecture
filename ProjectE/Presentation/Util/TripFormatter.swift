@@ -5,13 +5,18 @@ nonisolated enum TripFormatter {
   private static let unknownCity = "도착지"
   private static let unknownTime = "--:--"
 
+  private static let dayFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US")
+    formatter.dateFormat = "MMM d"
+    return formatter
+  }()
+
   static func summary(
     _ trip: Trip,
     calendar: Calendar
   ) -> String {
-    let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "en_US")
-    formatter.dateFormat = "MMM d"
+    let formatter = dayFormatter
 
     let destination = cityName(trip.destination)
     guard trip.isRoundTrip else {
